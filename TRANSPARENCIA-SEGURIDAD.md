@@ -1,41 +1,44 @@
-# Transparencia técnica, privacidad y seguridad — DriveSync PRO v2026.2.2
+# Transparencia técnica, privacidad y seguridad — DriveSync PRO v2026.2.3
 
-**Última revisión documental:** 26 de noviembre de 2026  
+**Última revisión documental:** 14 de diciembre de 2026  
 **Distribución descrita:** Windows x64, ZIP ligero de la release  
-**Alcance:** revisión estática de los archivos de código fuente disponibles en `JeanDev09/DRIVESYNC-PRO`, rama `master`, y de la documentación pública de la release.
+**Alcance:** revisión estática de los archivos de código fuente disponibles en `JeanDev09/DRIVESYNC-PRO`, rama `master`, y de la documentación pública de la release. Para esta revisión se tomó como referencia el commit fuente `4140334e88f78cd96a82197d625210116c536e0f` (rama `master`).
 
 Este documento describe el comportamiento que se puede verificar en el código fuente revisado. No sustituye una auditoría independiente del ejecutable ni garantiza que cada archivo binario de una release corresponda a un commit concreto mientras no se publique una relación verificable entre ambos.
 
-## 1. Cookies y perfiles de navegador
+## 1. Cookies, sesiones de navegador y resolución de perfiles TikTok
 
-DriveSync PRO **sí puede utilizar cookies de navegador** durante la extracción de perfiles de TikTok. Por tanto, no sería correcto afirmar que el programa nunca accede a cookies.
+La revisión del código de **v2026.2.3** cambia una parte importante de lo documentado para v2026.2.2: en el módulo actualizado `sync/tiktok.py` ya no se encontró el argumento `--cookies-from-browser`, ni una rutina que lea las bases de datos de cookies del navegador o las entregue a yt-dlp. Por tanto, no corresponde mantener la afirmación anterior de que la extracción del catálogo activa automáticamente `--cookies-from-browser`.
 
-En el flujo de extracción de TikTok, el código:
+### Microsoft Edge mediante CDP
 
-1. Comprueba si existen directorios de perfiles de Chrome, Microsoft Edge, Brave, Vivaldi, Opera o Firefox en las ubicaciones habituales de Windows.
-2. En la consulta del catálogo de un perfil, si detecta al menos uno de esos perfiles y la URL no utiliza el formato interno `tiktokuser:`, añade a la ejecución de `yt-dlp` el argumento `--cookies-from-browser` con el primer navegador detectado.
-3. En el flujo de descubrimiento autenticado, puede intentar los navegadores detectados uno por uno si el flujo solicita esa modalidad.
+Cuando la extracción directa no consigue resolver un perfil, DriveSync PRO puede recurrir a Microsoft Edge y al protocolo local Chrome DevTools Protocol (CDP):
 
-La lectura y el manejo de las cookies los realiza `yt-dlp` a petición de DriveSync PRO. Se utilizan para realizar solicitudes autenticadas a TikTok y facilitar la consulta de perfiles que requieren una sesión iniciada.
+1. Busca el ejecutable de Microsoft Edge en ubicaciones habituales de Windows.
+2. Comprueba si ya existe una instancia Edge CDP utilizable en `127.0.0.1:9222`.
+3. Si no encuentra una instancia válida, inicia Edge con un perfil separado de la aplicación en `%LOCALAPPDATA%\\DriveSyncPro\\TikTokEdgeCDP` y un puerto local disponible.
+4. Abre o reutiliza una pestaña del perfil solicitado y consulta el HTML de la página para obtener `secUid` y `uniqueId`.
+5. Valida que el WebSocket CDP use una dirección local (`127.0.0.1` o `localhost`). Si DriveSync inició el proceso Edge, intenta cerrarlo al terminar.
+
+El código no consulta ni exporta archivos de cookies. Sin embargo, si se reutiliza una instancia Edge CDP que ya estaba abierta, la página puede reflejar la sesión que el usuario tenga iniciada en ese navegador. Si DriveSync inicia su propia instancia, utiliza el perfil aislado indicado arriba; no configura explícitamente la importación de las cookies del perfil personal.
 
 **Qué significa para el usuario:**
 
-- La detección se basa en la existencia de carpetas de perfiles; no confirma por sí sola que haya una sesión activa.
-- En el código revisado, el uso de cookies forma parte del flujo de extracción de perfiles de TikTok; no es una función general de lectura de credenciales para otras tareas.
-- Las cookies se usan como credenciales de sesión frente a TikTok. Por su naturaleza, pueden acompañar las solicitudes autenticadas dirigidas a TikTok.
-- En los módulos de licencias y cuotas revisados no se encontró código que incorpore cookies, contraseñas del navegador o bases de datos de cookies en los datos enviados a la API de DriveSync PRO.
-- El código revisado no muestra un selector de consentimiento por navegador antes de añadir el argumento de cookies al escaneo del catálogo. La presencia de un perfil compatible puede activar ese comportamiento automáticamente en ese flujo.
-
-Si el usuario no desea que se utilice su sesión del navegador, debe evitar ejecutar la extracción de perfiles de TikTok mientras exista ese comportamiento automático. Esta versión no documenta un interruptor de desactivación porque no se verificó uno en el código examinado.
+- La resolución CDP se utiliza como alternativa cuando la extracción directa no logra resolver el perfil.
+- La información que el código extrae de la página es `secUid` y `uniqueId`; no se encontró extracción de contraseñas ni lectura de bases de datos de cookies en el módulo revisado.
+- El endpoint CDP se limita a direcciones locales y valida el destino WebSocket antes de conectarse.
+- El perfil aislado de Edge se almacena localmente en `%LOCALAPPDATA%\\DriveSyncPro\\TikTokEdgeCDP`. Puede conservar datos del navegador entre ejecuciones; esta revisión no acredita que ese directorio se elimine automáticamente.
+- Esta revisión se refiere al código fuente de v2026.2.3 y no constituye una auditoría dinámica de todas las interacciones de Edge o TikTok.
 
 ## 2. Conexiones externas
 
 DriveSync PRO realiza conexiones a servicios externos para las funciones que dependen de licencias, cuotas, extracción de TikTok y preparación de dependencias.
 
-| Servicio / destino | Finalidad identificada en el código |
+| Servicio / destino | Finalidad identificada en el código revisado |
 |---|---|
 | `drivesync-api.streamifyplus.dev` | Validación de licencias DriveSync PRO y TikTok, consulta de suscripciones y sincronización de cuotas. |
-| `www.tiktok.com` | Consulta de perfiles, descubrimiento de vídeos y solicitudes de extracción; puede utilizar cookies del navegador en el flujo descrito arriba. |
+| `www.tiktok.com` | Consulta de perfiles, descubrimiento de vídeos y solicitudes de extracción. |
+| `127.0.0.1` / `localhost` | Comunicación HTTP y WebSocket local con Microsoft Edge mediante CDP para resolver perfiles TikTok; no es un servicio remoto. |
 | `api.github.com` | Consulta de la última release de yt-dlp. |
 | `github.com` | Descarga del ejecutable de yt-dlp desde sus releases oficiales y acceso a actualizaciones/repositorios cuando corresponda. |
 | `www.python.org` | Descarga del paquete embebible de CPython 3.14.8 durante la preparación inicial del runtime. |
@@ -102,8 +105,9 @@ El archivo `requirements.txt` revisado declara:
 - `pywin32>=300` (solo Windows)
 - `cryptography>=42.0`
 - `packaging>=23.0`
+- `websocket-client>=1.9.2`
 
-Los rangos permiten que pip resuelva versiones compatibles disponibles al instalar; por tanto, la resolución de dependencias puede variar entre instalaciones.
+Los rangos permiten que pip resuelva versiones compatibles disponibles al instalar; por tanto, la resolución de dependencias puede variar entre instalaciones. En v2026.2.3 se añadió `websocket-client>=1.9.2` a la lista declarada. El flujo CDP revisado en `sync/tiktok.py` implementa su cliente WebSocket local con la biblioteca estándar de Python; no se atribuye a `websocket-client` esa implementación.
 
 ### Componentes descargados bajo demanda
 
@@ -138,34 +142,36 @@ Esto no equivale a afirmar que ningún dato sale nunca del equipo: la extracció
 
 La release pública ofrece un ZIP ligero. El runtime Python y algunas dependencias se preparan o descargan durante el primer uso o cuando una función los necesita. Por ello, un análisis antivirus del ZIP inicial no representa por sí solo un análisis de todos los componentes que pueden descargarse posteriormente.
 
-La revisión documental se realizó sobre los archivos disponibles en la rama `master` del repositorio de código fuente y la documentación pública de la release v2026.2.2. Mientras no se publique un identificador de commit y un manifiesto que vinculen la compilación con el ZIP distribuido, no se debe presentar esta revisión estática como prueba de que el ejecutable publicado es reproducible o idéntico a ese código fuente.
+La revisión documental de v2026.2.3 se realizó sobre los archivos disponibles en la rama `master` del repositorio de código fuente, con referencia al commit `4140334e88f78cd96a82197d625210116c536e0f`, y sobre el ZIP de distribución cuyo SHA-256 se indica en la sección 7. La coincidencia del hash identifica el archivo analizado en VirusTotal, pero por sí sola no demuestra que el binario sea reproducible ni que corresponda exactamente al commit citado. No se publica aquí una prueba de compilación reproducible ni un manifiesto firmado que vincule cada componente del ZIP con ese commit.
 
 ## 7. Análisis antivirus de VirusTotal
 
-Se incluyen los siguientes reportes para que el usuario pueda consultar los archivos concretos y sus resultados directamente en VirusTotal. Los SHA-256 identifican los archivos analizados; no deben interpretarse como una certificación de seguridad.
+Se incluyen los reportes facilitados para esta release. Los enlaces permiten consultar los resultados actuales directamente en VirusTotal. El SHA-256 identifica el ZIP de distribución; los otros dos enlaces son informes de análisis de archivos y no se presentan como hashes SHA-256.
 
-| Archivo analizado | SHA-256 | Reporte |
+| Archivo / componente analizado | Identificador disponible | Reporte |
 |---|---|---|
-| ZIP de la release oficial v2026.2.2, descargado desde GitHub | `0ef18f9f1a482bd88daa052bb434c00b4b1264a55aaa37cc0fd69e9a3ae7584f` | [Ver análisis en VirusTotal](https://www.virustotal.com/gui/file/0ef18f9f1a482bd88daa052bb434c00b4b1264a55aaa37cc0fd69e9a3ae7584f/details) |
-| ZIP del runtime de Python y dependencias | `c24133766fc93125f1eb6bf49456f8a12b1e0dc943d5d355c862497756e70787` | [Ver análisis en VirusTotal](https://www.virustotal.com/gui/file/c24133766fc93125f1eb6bf49456f8a12b1e0dc943d5d355c862497756e70787) |
-| ZIP con los ejecutables de la carpeta `bin` (yt-dlp y FFmpeg) | `fe52688f396cb02f16a0e389f92430569706358a20ff48dc753b615323c2b11d` | [Ver análisis en VirusTotal](https://www.virustotal.com/gui/file/fe52688f396cb02f16a0e389f92430569706358a20ff48dc753b615323c2b11d) |
+| ZIP de distribución oficial v2026.2.3 para Windows x64 | SHA-256: `144498ff680deee12a4b09040fc12d74834547fe4dc7525ff118c4e7a19ed3c6` | [Ver análisis en VirusTotal](https://www.virustotal.com/gui/file/144498ff680deee12a4b09040fc12d74834547fe4dc7525ff118c4e7a19ed3c6/detection) |
+| Python embebido | Informe de análisis de archivo (ID de análisis de VirusTotal) | [Ver análisis en VirusTotal](https://www.virustotal.com/gui/file-analysis/NjY1NDY4YjA2OTk2ZmMzOWEwMTViNzI3NmZkY2ZkZDc6MTc5NzI2NTYzOQ==/detection) |
+| Motor anti-duplicado / descarga en `%APPDATA%\\DriveSyncPro` | Informe de análisis de archivo (ID de análisis de VirusTotal) | [Ver análisis en VirusTotal](https://www.virustotal.com/gui/file-analysis/YzJjNDRmMWQzMDc1ZDg5MDM3YTFkMzBlYmRhOWM0ZjQ6MTc5NzI2NjE5MA==/detection) |
 
-Los resultados comunicados al preparar esta documentación fueron 1/66 detecciones para el ZIP de la release, 0/56 para el ZIP del runtime y 0/66 para el ZIP de `bin`. Estos recuentos son una referencia del momento del análisis y pueden cambiar cuando los motores actualicen sus firmas. El reporte de la release contiene una detección heurística; no se clasifica aquí como falso positivo confirmado, ya que esa conclusión requiere análisis adicional del archivo y del motor que lo detectó.
+Los resultados y el número de motores que detectan un archivo pueden cambiar con el tiempo a medida que VirusTotal y sus proveedores actualizan sus firmas. No se publica un recuento de detecciones en este documento porque debe consultarse en cada informe en el momento de la lectura. Tampoco se clasifica ninguna detección como falso positivo confirmado sin analizar el archivo y el veredicto del motor correspondiente.
 
 **Limitaciones importantes:**
 
 - Un resultado de 0 detecciones no demuestra que un archivo sea completamente seguro.
-- Un resultado con una detección no demuestra por sí solo que el archivo sea malicioso.
+- Un resultado con una o más detecciones no demuestra por sí solo que el archivo sea malicioso.
 - El análisis del ZIP inicial no cubre automáticamente los componentes descargados después desde Python.org, PyPI, GitHub o gyan.dev.
-- Los reportes corresponden exactamente a los hashes indicados. Si el archivo cambia, debe analizarse su nuevo SHA-256.
-- No se recomienda subir a servicios públicos de análisis archivos personales como `sync_cache.db`, archivos de licencia o cachés de usuario. Los reportes de esta sección corresponden a paquetes de distribución/runtime y componentes ejecutables, no a datos privados del usuario.
+- El reporte del ZIP corresponde al SHA-256 indicado. Si el archivo cambia, debe analizarse su nuevo SHA-256.
+- Los informes de análisis de Python embebido y del motor anti-duplicado/descarga deben interpretarse según el archivo y el resultado que muestra cada enlace; no se deduce un hash a partir del identificador del informe.
+- No se recomienda subir a servicios públicos de análisis archivos personales como `sync_cache.db`, archivos de licencia o cachés de usuario. Los reportes de esta sección corresponden a componentes de distribución, no a datos privados del usuario.
 
 ## 8. Resumen para compradores
 
-- DriveSync PRO puede utilizar cookies de Chrome, Edge, Brave, Vivaldi, Opera o Firefox para autenticarse ante TikTok durante la extracción de perfiles.
-- Las cookies son manejadas por yt-dlp para solicitudes a TikTok; no se encontró que los módulos de licencias o cuotas las envíen a la API de DriveSync PRO.
+- En v2026.2.3, el módulo TikTok revisado no utiliza `--cookies-from-browser` ni lee bases de datos de cookies.
+- La resolución alternativa de perfiles puede utilizar Microsoft Edge mediante CDP local; si reutiliza una instancia Edge ya abierta, la página puede reflejar la sesión activa de ese navegador.
 - La API de DriveSync PRO recibe datos de licencia (clave y HWID) y datos de cuotas (HWID y contadores de uso).
 - El ZIP ligero no contiene todo el runtime; algunos componentes se descargan desde los proveedores indicados cuando son necesarios.
+- Si DriveSync inicia Edge para la resolución CDP, utiliza el perfil separado `%LOCALAPPDATA%\\DriveSyncPro\\TikTokEdgeCDP`.
 - El procesamiento multimedia se realiza localmente, pero las funciones online se comunican con sus respectivos servicios.
 - Esta página documenta el código fuente revisado y no sustituye una auditoría independiente del binario de la release.
 
@@ -173,7 +179,8 @@ Los resultados comunicados al preparar esta documentación fueron 1/66 deteccion
 
 Repositorio de código fuente: [JeanDev09/DRIVESYNC-PRO](https://github.com/JeanDev09/DRIVESYNC-PRO)
 
-- `sync/tiktok.py` — detección de perfiles y uso de `--cookies-from-browser`.
+- `sync/tiktok.py` — resolución alternativa de perfiles TikTok mediante Microsoft Edge/CDP local, validación de `secUid`/`uniqueId` y flujo de catálogo. En v2026.2.3 no se encontró uso de `--cookies-from-browser`.
+- `tests/test_tiktok_cdp.py` — pruebas unitarias del cliente CDP, resolución de perfiles y validación de respuestas.
 - `licensing/validator.py` — validación online de licencias DriveSync PRO.
 - `licensing/tiktok_license.py` — validación y recuperación de licencias TikTok.
 - `quota/daily_tracker.py` — sincronización de contadores de cuotas.

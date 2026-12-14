@@ -1,9 +1,9 @@
-# 🚀 DriveSync PRO v2026.2.2
+# 🚀 DriveSync PRO v2026.2.3
 
 > **Motor de Extracción Concurrente · Arquitectura Cloud Distribuida · Núcleo Binario Optimizado · Lanzador Nativo**
 
 <p align="center">
-  <a href="https://github.com/JeanDev-rgb/DriveSync-PRO/releases/tag/v2026.2.2">
+  <a href="https://github.com/JeanDev-rgb/DriveSync-PRO/releases/tag/v2026.2.3">
     <img src="https://img.shields.io/github/v/release/JeanDev-rgb/DriveSync-PRO?display_name=tag&style=for-the-badge&logo=github&label=Release" alt="Latest Release">
   </a>
   <img src="https://img.shields.io/badge/Windows-x64-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Windows x64">
@@ -12,8 +12,8 @@
 </p>
 
 <p align="center">
-  <strong>DriveSync PRO v2026.2.2</strong><br>
-  Extracción masiva · Licencias Cloud · Reactivación Zero-Prompt · Núcleo nativo · Lanzador optimizado
+  <strong>DriveSync PRO v2026.2.3</strong><br>
+  Extracción masiva · Resolución de perfiles TikTok mediante Edge/CDP · Licencias Cloud · Núcleo nativo
 </p>
 
 ---
@@ -22,9 +22,28 @@
 
 **DriveSync PRO** es una plataforma para la gestión, sincronización, clonación y procesamiento de contenido, con herramientas de automatización para flujos de trabajo locales y multimedia.
 
-La versión **v2026.2** incorpora un motor de extracción masiva con procesamiento concurrente, administración de licencias conectada a infraestructura cloud, reactivación transparente **Zero-Prompt**, componentes binarios nativos y un nuevo lanzador ejecutable. También conserva las funciones de procesamiento local y el modo Anti-Duplicados introducidos en versiones anteriores.
+La versión **v2026.2** incorpora un motor de extracción masiva con procesamiento concurrente, administración de licencias conectada a infraestructura cloud, reactivación transparente **Zero-Prompt**, componentes binarios nativos y un nuevo lanzador ejecutable. La versión **v2026.2.3** mejora la resolución de perfiles de TikTok mediante Microsoft Edge y Chrome DevTools Protocol (CDP), además de incorporar pruebas específicas para ese flujo.
 
 > **Desarrollado por JeanDev bajo Streamify+.**
+
+---
+
+## 🆕 Novedades de v2026.2.3
+
+### 🎵 Resolución mejorada de perfiles TikTok
+
+- 🌐 **Integración con Microsoft Edge:** utiliza Edge como alternativa para resolver perfiles cuando la extracción directa no obtiene los identificadores necesarios.
+- 🔌 **Comunicación local mediante CDP:** consulta una instancia de Edge a través de Chrome DevTools Protocol y un WebSocket local.
+- 🧩 **Obtención y validación de identificadores:** extrae y valida `secUid` y `uniqueId` para continuar el flujo de resolución del perfil.
+- 🗂️ **Perfil de navegador separado:** cuando DriveSync inicia su propia instancia de Edge, utiliza un perfil aislado en `%LOCALAPPDATA%\\DriveSyncPro\\TikTokEdgeCDP`.
+- 🧪 **Pruebas automatizadas:** incorpora `tests/test_tiktok_cdp.py` para cubrir el cliente CDP, la resolución de perfiles y la validación de respuestas.
+
+> La integración CDP es una vía alternativa de resolución. En el módulo TikTok revisado para v2026.2.3 no se encontró el uso de `--cookies-from-browser` ni lectura directa de bases de datos de cookies. Si se reutiliza una instancia Edge ya abierta, la página puede reflejar la sesión activa de ese navegador.
+
+### ⚙️ Dependencias
+
+- Se incorpora `websocket-client>=1.9.2` a las dependencias declaradas del proyecto.
+- Se mantienen los componentes y el runtime necesarios para la distribución Windows x64.
 
 ---
 
@@ -79,7 +98,7 @@ Los componentes clave se distribuyen como binarios nativos precompilados:
 Esta actualización mejora la extracción de perfiles de TikTok y consolida correcciones del sistema de licenciamiento, cuotas y métricas de progreso.
 
 - 🎵 **Extracción de perfiles de TikTok:** mejora la obtención de URLs de vídeos desde perfiles y el manejo de perfiles restringidos.
-- 🍪 **Gestión de cookies:** mejora la detección y el uso de perfiles de cookies compatibles de distintos navegadores.
+- 🍪 **Gestión de cookies (v2026.2.2):** la versión anterior incluía mejoras relacionadas con perfiles de cookies compatibles. Este punto describe únicamente el comportamiento documentado para esa versión; no debe interpretarse como una función vigente de v2026.2.3.
 - 📊 **Progreso y métricas:** amplía los eventos de progreso con información más detallada y optimiza la gestión de workers.
 - 🧾 **Logging por hilo:** mejora el registro de operaciones concurrentes y la trazabilidad de errores.
 - 🔐 **Normalización de HWID:** estandariza la representación del identificador del dispositivo para reducir inconsistencias al registrar o comparar equipos.
@@ -121,9 +140,9 @@ Consulta las versiones publicadas en GitHub Releases para obtener los archivos d
 
 ---
 
-## 📊 Comparativa v2026.1 vs v2026.2.2
+## 📊 Comparativa v2026.1 vs v2026.2.3
 
-| Característica | v2026.1 | v2026.2.2 |
+| Característica | v2026.1 | v2026.2.3 |
 |---|---|---|
 | 🎬 Modo Anti-Duplicados local | ✅ | ✅ |
 | 📂 Procesamiento local | ✅ | ✅ |
@@ -177,7 +196,7 @@ https://dl.google.com/drive-file-stream/GoogleDriveSetup.exe
 
 ## 🛡️ Transparencia técnica, privacidad y seguridad
 
-DriveSync PRO utiliza cookies de navegador en determinados flujos de extracción de perfiles de TikTok cuando detecta perfiles compatibles. También sincroniza con su servicio remoto los datos necesarios para validar licencias y mantener las cuotas de uso.
+En v2026.2.3, el módulo TikTok revisado utiliza Microsoft Edge mediante CDP local como alternativa para resolver perfiles. No se encontró uso de `--cookies-from-browser` ni lectura de bases de datos de cookies en ese módulo. DriveSync PRO también se comunica con su servicio remoto para validar licencias y mantener las cuotas de uso.
 
 Para conocer qué perfiles de navegador pueden detectarse, qué datos se envían, qué servicios externos intervienen y cómo se prepara el runtime de la distribución ligera, consulta la documentación:
 
@@ -187,13 +206,13 @@ Para conocer qué perfiles de navegador pueden detectarse, qué datos se envían
 
 ---
 
-## 📥 Descargar DriveSync PRO v2026.2.2
+## 📥 Descargar DriveSync PRO v2026.2.3
 
 **Versión:** `v2026.2.2`
 
-[![Descargar para Windows x64](https://img.shields.io/badge/Download-Windows%20x64-0078D6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/JeanDev-rgb/DriveSync-PRO/releases/tag/v2026.2.2)
+[![Descargar para Windows x64](https://img.shields.io/badge/Download-Windows%20x64-0078D6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/JeanDev-rgb/DriveSync-PRO/releases/tag/v2026.2.3)
 
-[📦 Ver archivos y notas de la release v2026.2](https://github.com/JeanDev-rgb/DriveSync-PRO/releases/tag/v2026.2.2)
+[📦 Ver archivos y notas de la release v2026.2.3](https://github.com/JeanDev-rgb/DriveSync-PRO/releases/tag/v2026.2.3)
 
 > El nombre exacto del archivo descargable puede variar según los assets publicados en la página de la release.
 
@@ -201,7 +220,7 @@ Para conocer qué perfiles de navegador pueden detectarse, qué datos se envían
 
 ## 📦 Instalación
 
-1. 📥 Abre la [release v2026.2](https://github.com/JeanDev-rgb/DriveSync-PRO/releases/tag/v2026.2.2) y descarga el paquete para Windows x64.
+1. 📥 Abre la [release v2026.2.3](https://github.com/JeanDev-rgb/DriveSync-PRO/releases/tag/v2026.2.3) y descarga `DriveSync-PRO-v2026.2.3-Windows-x64.zip`.
 2. 📂 Si la descarga es un ZIP, extrae **todo** su contenido en una carpeta.
 3. ☁️ Instala Google Drive para escritorio si vas a utilizar las funciones relacionadas con Google Drive.
 4. ▶️ Ejecuta `DRIVESYNC PRO.exe` desde la carpeta extraída.
@@ -213,6 +232,14 @@ Para conocer qué perfiles de navegador pueden detectarse, qué datos se envían
 ---
 
 ## 📝 Changelog
+
+### v2026.2.3 — Resolución de perfiles TikTok mediante Edge/CDP
+- 🌐 Integración de Microsoft Edge como alternativa para resolver perfiles TikTok.
+- 🔌 Comunicación CDP local con validación del endpoint WebSocket.
+- 🧩 Obtención y validación de `secUid` y `uniqueId`.
+- 🗂️ Uso de un perfil Edge separado cuando DriveSync inicia su propia instancia.
+- 🧪 Nuevas pruebas automatizadas para el flujo CDP.
+- 📦 Incorporación de `websocket-client>=1.9.2` a las dependencias declaradas.
 
 ### v2026.2.2 — Mejoras de extracción y correcciones
 - 🎵 Mejoras en la extracción de perfiles de TikTok y recuperación de URLs de vídeos.
@@ -254,7 +281,7 @@ Para conocer qué perfiles de navegador pueden detectarse, qué datos se envían
 
 ## 🔍 Comparación de versiones
 
-[![Comparar v2026.1 con v2026.2](https://img.shields.io/badge/Compare-v2026.1%20%E2%86%92%20v2026.2-6f42c1?style=for-the-badge&logo=github)](https://github.com/JeanDev-rgb/DriveSync-PRO/compare/v2026.1...v2026.2)
+[![Comparar v2026.1 con v2026.2](https://img.shields.io/badge/Compare-v2026.2.2%20%E2%86%92%20v2026.2.3-6f42c1?style=for-the-badge&logo=github)](https://github.com/JeanDev-rgb/DriveSync-PRO/compare/v2026.2.2...v2026.2.3)
 
 ---
 
@@ -275,6 +302,6 @@ DriveSync PRO utiliza un sistema de **licenciamiento comercial**. Se requiere un
 ---
 
 <p align="center">
-  <strong>© DriveSync PRO — v2026.2</strong><br>
+  <strong>© DriveSync PRO — v2026.2.3</strong><br>
   <sub>Desarrollado por JeanDev · Streamify+</sub>
 </p>
